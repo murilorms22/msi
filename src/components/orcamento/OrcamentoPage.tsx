@@ -4,6 +4,7 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  Download,
   FilePlus2,
   FolderOpen,
   Loader2,
@@ -40,14 +41,14 @@ interface ToastState {
   message: string
 }
 
-function sanitizeFilename(input: string): string {
-  return input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9_-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40)
+function buildClientDocumentTitle(clienteNome: string): string {
+  const cleanName = clienteNome
+    .trim()
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/\s+/g, ' ')
+    .slice(0, 80)
+
+  return cleanName ? `Orçamento - ${cleanName}` : 'Orçamento - MSI'
 }
 
 export function OrcamentoPage() {
@@ -69,6 +70,7 @@ export function OrcamentoPage() {
   const [loadingList, setLoadingList] = useState(false)
   const [listError, setListError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [downloadingPdf, setDownloadingPdf] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [showPrintValidation, setShowPrintValidation] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
@@ -315,45 +317,75 @@ export function OrcamentoPage() {
     [itens],
   )
 
-  // Gerar PDF via window.print() — exige nome, data, quantidade, descrição e valor unitário preenchidos
-  const handlePrintPdf = () => {
-      if (isNomeMissing || hasInvalidPdfItems || isDataMissing) {
-        setShowPrintValidation(true)
-        showToast(
-          'error',
-          'Preencha nome do cliente, data, quantidade, descrição e valor unitário de todos os itens para gerar o PDF.',
-        )
-        if (isNomeMissing) {
-          const nomeEl = document.getElementById('cliente-nome')
-          nomeEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          nomeEl?.focus()
-        } else if (hasInvalidPdfItems) {
-          document.getElementById('orcamento-itens')?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center',
-          })
-        } else if (isDataMissing) {
-          const dataEl = document.getElementById('orcamento-data')
-          dataEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          dataEl?.focus()
-        }
-        return
+  const validateBeforePdfOrPrint = (actionLabel: string): boolean => {
+    if (isNomeMissing || hasInvalidPdfItems || isDataMissing) {
+      setShowPrintValidation(true)
+      showToast(
+        'error',
+        `Preencha nome do cliente, data, quantidade, descrição e valor unitário de todos os itens para ${actionLabel}.`,
+      )
+      if (isNomeMissing) {
+        const nomeEl = document.getElementById('cliente-nome')
+        nomeEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        nomeEl?.focus()
+      } else if (hasInvalidPdfItems) {
+        document.getElementById('orcamento-itens')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        })
+      } else if (isDataMissing) {
+        const dataEl = document.getElementById('orcamento-data')
+        dataEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        dataEl?.focus()
       }
-
-      setShowPrintValidation(false)
-      const previousTitle = document.title
-      const clientSlug = sanitizeFilename(clienteNome || clienteEmpresa || 'Cliente')
-      const dateSlug = dataOrcamento || getTodayIsoDate()
-      document.title = `Orcamento-MSI-${clientSlug}-${dateSlug}`
-
-      const restoreTitle = () => {
-        document.title = previousTitle
-        window.removeEventListener('afterprint', restoreTitle)
-      }
-      window.addEventListener('afterprint', restoreTitle)
-      window.print()
-      window.setTimeout(restoreTitle, 1500)
+      return false
     }
+
+    setShowPrintValidation(false)
+    return true
+  }
+
+  // Baixar PDF automaticamente com nome "Orçamento - Nome do cliente.pdf"
+  const handleDownloadPdf = async () => {
+    if (!validateBeforePdfOrPrint('baixar o PDF')) return
+
+    setDownloadingPdf(true)
+    try {
+      const { downloadOrcamentoPdf } = await import('../../lib/generateOrcamentoPdf')
+      const filename = await downloadOrcamentoPdf({
+        clienteNome,
+        clienteEmpresa,
+        itens,
+        totalGeral,
+        observacoesGarantia,
+        validadeDias,
+        cidade,
+        dataOrcamento,
+      })
+      showToast('success', `PDF "${filename}" baixado com sucesso!`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Não foi possível gerar o PDF.'
+      showToast('error', msg)
+    } finally {
+      setDownloadingPdf(false)
+    }
+  }
+
+  // Imprimir orçamento via janela nativa de impressão
+  const handlePrintPdf = () => {
+    if (!validateBeforePdfOrPrint('imprimir o orçamento')) return
+
+    const previousTitle = document.title
+    document.title = buildClientDocumentTitle(clienteNome)
+
+    const restoreTitle = () => {
+      document.title = previousTitle
+      window.removeEventListener('afterprint', restoreTitle)
+    }
+    window.addEventListener('afterprint', restoreTitle)
+    window.print()
+    window.setTimeout(restoreTitle, 1500)
+  }
 
     const handleLock = () => {
       clearPinAuthentication()
@@ -431,10 +463,24 @@ export function OrcamentoPage() {
               <button
                 type="button"
                 onClick={handlePrintPdf}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] px-3 py-3 text-sm font-extrabold text-white shadow-md shadow-sky-600/25 transition hover:bg-[#0369a1]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#0284c7] bg-sky-50 px-3 py-3 text-sm font-bold text-[#0284c7] shadow-2xs transition hover:bg-sky-100 active:scale-[0.99]"
               >
                 <Printer className="h-4 w-4" />
-                <span>Gerar PDF</span>
+                <span>Imprimir</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleDownloadPdf()}
+                disabled={downloadingPdf}
+                className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] px-3 py-3 text-sm font-extrabold text-white shadow-md shadow-sky-600/25 transition hover:bg-[#0369a1] disabled:opacity-65"
+              >
+                {downloadingPdf ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+                <span>{downloadingPdf ? 'Gerando PDF...' : 'Baixar PDF'}</span>
               </button>
             </div>
           </div>
@@ -1022,14 +1068,29 @@ export function OrcamentoPage() {
                   <span>{editingId ? 'Atualizar orçamento' : 'Salvar orçamento'}</span>
                 </button>
 
-                {/* 4. Gerar PDF */}
+                {/* 4. Baixar PDF (download automático direto) */}
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadPdf()}
+                  disabled={downloadingPdf}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#0284c7] px-4 py-4 text-base font-extrabold text-white shadow-lg shadow-sky-600/30 transition hover:bg-[#0369a1] active:scale-[0.99] disabled:opacity-65"
+                >
+                  {downloadingPdf ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Download className="h-5 w-5" />
+                  )}
+                  <span>{downloadingPdf ? 'Gerando PDF...' : 'Baixar PDF'}</span>
+                </button>
+
+                {/* 5. Imprimir orçamento (abre diálogo de impressão) */}
                 <button
                   type="button"
                   onClick={handlePrintPdf}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#0284c7] px-4 py-4 text-base font-extrabold text-white shadow-lg shadow-sky-600/30 transition hover:bg-[#0369a1] active:scale-[0.99]"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl border-2 border-[#0284c7] bg-sky-50 px-4 py-3.5 text-[15px] font-bold text-[#0284c7] shadow-2xs transition hover:bg-sky-100 active:scale-[0.99]"
                 >
                   <Printer className="h-5 w-5" />
-                  <span>Gerar PDF</span>
+                  <span>Imprimir orçamento</span>
                 </button>
               </div>
             </div>
