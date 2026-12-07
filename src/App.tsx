@@ -12,10 +12,17 @@ const OrcamentoPage = lazy(() =>
 )
 
 export default function App() {
-  const pathname = window.location.pathname.replace(/\/+$/, '')
+  const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase()
 
   if (pathname === '/admin') return <AdminPage />
-  if (pathname === '/orcamento') {
+  if (pathname === '/orcamento' || pathname === '/orcamentos') {
+    if (pathname === '/orcamentos') {
+      window.history.replaceState(
+        null,
+        '',
+        `/orcamento${window.location.search}${window.location.hash}`,
+      )
+    }
     return (
       <Suspense
         fallback={
