@@ -4,8 +4,9 @@ import { IMAGES } from '../../data/content'
 
 const PIN_STORAGE_KEY = 'msi_orcamento_pin_auth_v1'
 
-export function getExpectedPin(): string {
-  return ((import.meta.env.VITE_ORCAMENTO_PIN as string | undefined) ?? '2026').trim() || '2026'
+export function getExpectedPin(): string | null {
+  const configured = (import.meta.env.VITE_ORCAMENTO_PIN as string | undefined)?.trim()
+  return configured ? configured : null
 }
 
 function buildAuthToken(pin: string): string {
@@ -19,17 +20,21 @@ function buildAuthToken(pin: string): string {
 }
 
 export function isPinAuthenticated(): boolean {
+  const expected = getExpectedPin()
+  if (!expected) return false
   try {
     const saved = window.localStorage.getItem(PIN_STORAGE_KEY)
-    return saved === buildAuthToken(getExpectedPin())
+    return saved === buildAuthToken(expected)
   } catch {
     return false
   }
 }
 
 export function persistPinAuthentication(): void {
+  const expected = getExpectedPin()
+  if (!expected) return
   try {
-    window.localStorage.setItem(PIN_STORAGE_KEY, buildAuthToken(getExpectedPin()))
+    window.localStorage.setItem(PIN_STORAGE_KEY, buildAuthToken(expected))
   } catch {
     // Ignora caso localStorage esteja indisponível (modo privado restrito)
   }
@@ -51,10 +56,15 @@ export function PinGate({ onSuccess }: PinGateProps) {
   const [pin, setPin] = useState('')
   const [showPin, setShowPin] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const expectedPin = getExpectedPin()
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (pin.trim() === getExpectedPin()) {
+    if (!expectedPin) {
+      setError('PIN não configurado. Defina VITE_ORCAMENTO_PIN nas variáveis de ambiente.')
+      return
+    }
+    if (pin.trim() === expectedPin) {
       persistPinAuthentication()
       setError(null)
       onSuccess()
