@@ -316,7 +316,16 @@ export function AnchorSections() {
           <p className="mt-1">
             <a href={COMPANY.phoneHref} className="text-brand-400 hover:underline">{COMPANY.phoneDisplay}</a>
           </p>
-          <p className="mt-4 text-xs text-slate-500">© {new Date().getFullYear()} MSI. Todos os direitos reservados.</p>
+          <p className="mt-4 text-xs text-slate-500">
+            © {new Date().getFullYear()} MSI. Todos os direitos reservados.
+            <span className="mx-2 text-slate-700" aria-hidden="true">·</span>
+            <a
+              href="/orcamento"
+              className="text-slate-500 transition-colors hover:text-brand-400 hover:underline"
+            >
+              Gerador de Orçamentos
+            </a>
+          </p>
         </div>
       </footer>
     </>

@@ -1,0 +1,33 @@
+{
+  "id": "/orcamento",
+  "name": "MSI Orçamentos",
+  "short_name": "MSI Orçamentos",
+  "description": "Gerador de orçamentos da MSI IT Solutions com histórico na nuvem e exportação em PDF A4.",
+  "start_url": "/orcamento",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef6f9",
+  "theme_color": "#0284c7",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
