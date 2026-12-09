@@ -15,8 +15,8 @@ export default function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase()
 
   if (pathname === '/admin') return <AdminPage />
-  if (pathname === '/orcamento' || pathname === '/orcamentos') {
-    if (pathname === '/orcamentos') {
+  if (pathname === '/orcamento' || pathname === '/orcamentos' || pathname === '/orcamento.html') {
+    if (pathname !== '/orcamento') {
       window.history.replaceState(
         null,
         '',

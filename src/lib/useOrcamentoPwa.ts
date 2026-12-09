@@ -27,7 +27,8 @@ function detectPlatform() {
   const isIos =
     /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const isAndroid = /android/i.test(ua)
-  const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|TikTok|Snapchat/i.test(ua)
+  const isInAppBrowser =
+    /FBAN|FBAV|Instagram|WhatsApp|Line\/|TikTok|Snapchat|GSA\/|GoogleApp|\bwv\b/i.test(ua)
   const isCoarsePointer =
     typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
   const isMobile = isIos || isAndroid || /mobile/i.test(ua) || isCoarsePointer

@@ -66,8 +66,8 @@ export function PwaInstallModal({
         {isInAppBrowser ? (
           <div className="mt-4 space-y-3 text-sm text-slate-700">
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
-              Você abriu o link dentro de outro aplicativo (como WhatsApp ou Instagram). Para instalar o app, abra
-              primeiro no navegador do celular:
+              Você abriu o site dentro de um navegador interno (como app do Google, WhatsApp ou Instagram), que não
+              permite instalar aplicativos. Abra primeiro no navegador do celular:
             </p>
             <ol className="space-y-2.5 text-sm">
               <li className="flex items-start gap-2.5">

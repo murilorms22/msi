@@ -4,7 +4,7 @@ import './index.css'
 import { initOrcamentoPwa } from './lib/useOrcamentoPwa'
 import App from './App.tsx'
 
-if (/^\/orcamentos?\/?$/i.test(window.location.pathname)) {
+if (/^\/orcamentos?(\.html)?\/?$/i.test(window.location.pathname)) {
   initOrcamentoPwa()
 }
 

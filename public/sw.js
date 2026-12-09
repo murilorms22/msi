@@ -1,6 +1,5 @@
-const CACHE_NAME = 'msi-orcamentos-v2'
+const CACHE_NAME = 'msi-orcamentos-v3'
 const APP_SHELL = [
-  '/',
   '/orcamento',
   '/manifest.webmanifest',
   '/images/logo-msi.png',
@@ -44,7 +43,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Navegações (SPA): network-first com fallback para cache
+  // Navegações (HTML): network-first com fallback offline para o shell de orçamentos
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -58,7 +57,8 @@ self.addEventListener('fetch', (event) => {
         .catch(() =>
           caches
             .match(request)
-            .then((cached) => cached || caches.match('/orcamento') || caches.match('/')),
+            .then((cached) => cached || caches.match('/orcamento'))
+            .then((fallback) => fallback || Response.error()),
         ),
     )
     return
@@ -75,7 +75,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response
         })
-        .catch(() => cached)
+        .catch(() => cached || Response.error())
 
       return cached || networkFetch
     }),
