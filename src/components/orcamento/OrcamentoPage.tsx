@@ -31,9 +31,11 @@ import {
   type OrcamentoRecord,
 } from '../../lib/orcamentosApi'
 import { isSupabaseConfigured } from '../../lib/supabase'
+import { initOrcamentoPwa, useOrcamentoPwa } from '../../lib/useOrcamentoPwa'
 import { AutoTextarea } from './AutoTextarea'
 import { CurrencyInput } from './CurrencyInput'
 import { PinGate, clearPinAuthentication, isPinAuthenticated } from './PinGate'
+import { PwaInstallModal } from './PwaInstallModal'
 import { SavedQuotesModal } from './SavedQuotesModal'
 
 interface ToastState {
@@ -75,6 +77,7 @@ export function OrcamentoPage() {
   const [showPrintValidation, setShowPrintValidation] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const toastTimerRef = useRef<number | null>(null)
+  const pwa = useOrcamentoPwa()
 
   const showToast = useCallback((type: ToastState['type'], message: string) => {
     setToast({ type, message })
@@ -95,11 +98,7 @@ export function OrcamentoPage() {
       themeMeta.setAttribute('content', '#0284c7')
     }
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
-        // Ignora falha silenciosa em ambientes sem HTTPS/SW
-      })
-    }
+    initOrcamentoPwa()
 
     return () => {
       document.title = prevTitle
@@ -413,15 +412,29 @@ export function OrcamentoPage() {
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={handleLock}
-                title="Bloquear acesso (pedir PIN novamente)"
-                aria-label="Bloquear acesso"
-                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <Lock className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                {!pwa.isInstalled && (
+                  <button
+                    type="button"
+                    id="orcamento-install-pwa-mobile"
+                    onClick={() => void pwa.install()}
+                    title="Baixar aplicativo MSI Orçamentos"
+                    aria-label="Baixar aplicativo MSI Orçamentos"
+                    className="grid h-8 w-8 place-items-center rounded-lg bg-sky-50 text-[#0284c7] ring-1 ring-sky-200/80 transition hover:bg-sky-100 active:scale-[0.97]"
+                  >
+                    <Download className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLock}
+                  title="Bloquear acesso (pedir PIN novamente)"
+                  aria-label="Bloquear acesso"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <Lock className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -1012,15 +1025,29 @@ export function OrcamentoPage() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleLock}
-                  title="Bloquear acesso (pedir PIN novamente)"
-                  aria-label="Bloquear acesso"
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <Lock className="h-4 w-4" />
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  {!pwa.isInstalled && (
+                    <button
+                      type="button"
+                      id="orcamento-install-pwa-desktop"
+                      onClick={() => void pwa.install()}
+                      title="Baixar aplicativo MSI Orçamentos"
+                      aria-label="Baixar aplicativo MSI Orçamentos"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-[#0284c7] ring-1 ring-sky-200/80 transition hover:bg-sky-100 active:scale-[0.97]"
+                    >
+                      <Download className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleLock}
+                    title="Bloquear acesso (pedir PIN novamente)"
+                    aria-label="Bloquear acesso"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <Lock className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               {/* 4 Botões Grandes Empilhados na Ordem Solicitada */}
@@ -1096,6 +1123,15 @@ export function OrcamentoPage() {
             </div>
           </aside>
         </div>
+
+        {/* MODAL DE INSTALAÇÃO DO APP (iOS / navegadores sem prompt nativo) */}
+        <PwaInstallModal
+          open={pwa.guideOpen}
+          isIos={pwa.isIos}
+          isMobile={pwa.isMobile}
+          isInAppBrowser={pwa.isInAppBrowser}
+          onClose={pwa.closeGuide}
+        />
 
         {/* MODAL / GAVETA DE ORÇAMENTOS SALVOS */}
         <SavedQuotesModal
